@@ -21,7 +21,7 @@
   <section class="screen" id="screen-welcome" data-screen="welcome">
     <div class="card">
       <h1 class="title" data-game-title>WordRain</h1>
-      <p class="tagline">Catch the word before it lands.<br><span lang="es">Español</span> · <span lang="zh-CN">中文</span></p>
+      <p class="tagline">Catch the word before it lands.<br><span lang="es">Español</span> · <span lang="zh-CN">中文</span> <span class="py-inline">Zhōngwén</span></p>
       <form id="welcome-form" autocomplete="off">
         <label for="name" class="label">Your name</label>
         <input id="name" name="name" type="text" maxlength="16" required placeholder="Up to 16 characters" spellcheck="false" enterkeyhint="go">
@@ -40,7 +40,7 @@
       <h2 class="heading">Choose a language</h2>
       <div class="choice-grid two">
         <button class="btn btn-choice" data-lang="es"><span class="big" lang="es">Español</span><span class="sub">Spanish ↔ English · <span data-count="es"></span> words</span></button>
-        <button class="btn btn-choice" data-lang="zh"><span class="big" lang="zh-CN">中文</span><span class="sub">Simplified Chinese · HSK 4+ · <span data-count="zh"></span> words</span></button>
+        <button class="btn btn-choice" data-lang="zh"><span class="big" lang="zh-CN">中文</span><span class="py-inline">Zhōngwén</span><span class="sub">Simplified Chinese · HSK 4+ · <span data-count="zh"></span> words</span></button>
       </div>
       <button class="btn btn-link" data-back="welcome">← Back</button>
     </div>
@@ -51,9 +51,9 @@
     <div class="card">
       <h2 class="heading">Choose a mode</h2>
       <div class="choice-grid">
-        <button class="btn btn-choice" data-mode="cm"><span class="big">Character → Meaning</span><span class="sub"><span lang="zh-CN">汉字</span> → English</span></button>
-        <button class="btn btn-choice" data-mode="cp"><span class="big">Character → Pinyin</span><span class="sub"><span lang="zh-CN">汉字</span> → pīnyīn</span></button>
-        <button class="btn btn-choice" data-mode="mc"><span class="big">Meaning → Character</span><span class="sub">English → <span lang="zh-CN">汉字</span></span></button>
+        <button class="btn btn-choice" data-mode="cm"><span class="big">Character → Meaning</span><span class="sub"><span lang="zh-CN">汉字</span> <span class="py-inline">hànzì</span> → English</span></button>
+        <button class="btn btn-choice" data-mode="cp"><span class="big">Character → Pinyin</span><span class="sub"><span lang="zh-CN">汉字</span> <span class="py-inline">hànzì</span> → pīnyīn</span></button>
+        <button class="btn btn-choice" data-mode="mc"><span class="big">Meaning → Character</span><span class="sub">English → <span lang="zh-CN">汉字</span> <span class="py-inline">hànzì</span></span></button>
         <button class="btn btn-choice" data-mode="mix"><span class="big">Mix</span><span class="sub">All three, at random</span></button>
       </div>
       <button class="btn btn-link" data-back="language">← Back</button>
@@ -80,7 +80,7 @@
 
     <div class="field" id="field">
       <div class="mode-chip" id="mode-chip"></div>
-      <div class="word" id="word"><span class="word-text" id="word-text"></span></div>
+      <div class="word" id="word"><span class="word-text" id="word-text"></span><span class="word-py" id="word-py" hidden></span></div>
       <div class="reveal" id="reveal" hidden>
         <div class="reveal-hz" id="reveal-hz" lang="zh-CN"></div>
         <div class="reveal-py" id="reveal-py"></div>

@@ -74,7 +74,7 @@ Wrong options are chosen so the question is fair but not trivial:
 - They never show the same text as the correct answer. Some entries share a meaning (for example, two words that both mean "blanket"), so those are excluded as wrong options for each other.
 - In Character → Pinyin, wrong options have the same number of syllables as the correct reading.
 - In Meaning → Character, wrong options have the same number of characters as the correct word.
-- In Character → Meaning, pinyin is hidden while the word falls and shown in the reveal afterwards.
+- **Pinyin with every Chinese character.** Wherever Chinese characters appear (falling words, options, reveal, menus and the share image), their pinyin appears with them. The one exception is the falling word in Character → Pinyin, where the pinyin is the answer; it shows in the reveal afterwards.
 
 ## Controls
 
@@ -165,5 +165,5 @@ These five are set to a default in this spec. Change any of them before the buil
 - [ ] **Lives at level-up.** Default: lives carry over. Alternatives: refill to 7, or +1 bonus life per level.
 - [ ] **Spanish level filter.** Default: all levels mixed. Alternative: let the player pick A1, A2, B1, B2 or all.
 - [ ] **Speed curve.** Default: 8 seconds falling to 3.5 seconds by level 10. Easy to tune after a first play.
-- [ ] **Pinyin hint.** Default: hidden in Character → Meaning. Alternative: show it under the falling characters.
+- [x] **Pinyin hint.** Decided: pinyin is shown with all Chinese characters, except on the falling word in Character → Pinyin.
 - [ ] **Game name.** Default: Word Fall. It appears on the title screen and every share image.
