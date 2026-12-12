@@ -70,10 +70,12 @@ for (const lang of Object.values(LANGS)) {
 const MODES = {
   es2en: { lang: "es", chip: "ES → EN", prompt: (e) => e.es, option: (e) => e.en, promptLang: "es", optionLang: "en" },
   en2es: { lang: "es", chip: "EN → ES", prompt: (e) => e.en, option: (e) => e.es, promptLang: "en", optionLang: "es" },
-  cm: { lang: "zh", chip: "汉字 → EN", prompt: (e) => e.hz, option: (e) => e.en, promptLang: "zh-CN", optionLang: "en", hzPrompt: true },
-  cp: { lang: "zh", chip: "汉字 → PINYIN", prompt: (e) => e.hz, option: (e) => e.py, promptLang: "zh-CN", optionLang: "zh-Latn-pinyin", hzPrompt: true,
+  // pyPrompt / pyOptions: show pinyin with the characters. Character → Pinyin
+  // cannot show it on the falling word, because the pinyin is the answer.
+  cm: { lang: "zh", chip: "汉字 hànzì → EN", prompt: (e) => e.hz, option: (e) => e.en, promptLang: "zh-CN", optionLang: "en", hzPrompt: true, pyPrompt: true },
+  cp: { lang: "zh", chip: "汉字 hànzì → pīnyīn", prompt: (e) => e.hz, option: (e) => e.py, promptLang: "zh-CN", optionLang: "zh-Latn-pinyin", hzPrompt: true,
     same: (a, b) => a.syllables === b.syllables },
-  mc: { lang: "zh", chip: "EN → 汉字", prompt: (e) => e.en, option: (e) => e.hz, promptLang: "en", optionLang: "zh-CN", hzOptions: true,
+  mc: { lang: "zh", chip: "EN → 汉字 hànzì", prompt: (e) => e.en, option: (e) => e.hz, promptLang: "en", optionLang: "zh-CN", hzOptions: true, pyOptions: true,
     same: (a, b) => a.chars === b.chars },
 };
 
@@ -130,11 +132,35 @@ function buildQuestion(entry, mode) {
     mode,
     prompt: MODES[mode].prompt(entry),
     options: options.map((e) => MODES[mode].option(e)),
+    optionEntries: options,
     correct: options.indexOf(entry),
   };
 }
 
 /* ---------------------------------------------------------------- text */
+
+/* Pinyin for numbers (0 to 9999) and dates on the Chinese share image. */
+const PY_DIGITS = ["líng", "yī", "èr", "sān", "sì", "wǔ", "liù", "qī", "bā", "jiǔ"];
+const pyJoin = (a, b) => (a && /^[aāáǎàeēéěèoōóǒò]/.test(b) ? `${a}'${b}` : a + b);
+function numberPinyin(n) {
+  if (n === 0) return PY_DIGITS[0];
+  if (n > 9999) return String(n);
+  let out = "";
+  let gap = false;
+  for (const [unit, name] of [[1000, "qiān"], [100, "bǎi"], [10, "shí"]]) {
+    const d = Math.floor(n / unit) % 10;
+    if (d) {
+      if (gap) out = pyJoin(out, "líng");
+      out = pyJoin(out, unit === 10 && d === 1 && !out ? "shí" : pyJoin(PY_DIGITS[d], name));
+      gap = false;
+    } else if (out) {
+      gap = true;
+    }
+  }
+  const d = n % 10;
+  if (d) out = pyJoin(gap ? pyJoin(out, "líng") : out, PY_DIGITS[d]);
+  return out;
+}
 
 const COPY = {
   es: {
@@ -181,14 +207,50 @@ const COPY = {
   },
   zh: {
     language: "中文",
+    languagePy: "Zhōngwén",
     modes: { cm: "汉字 → 英文", cp: "汉字 → 拼音", mc: "英文 → 汉字", mix: "混合模式" },
+    modesPy: { cm: "hànzì → Yīngwén", cp: "hànzì → pīnyīn", mc: "Yīngwén → hànzì", mix: "hùnhé móshì" },
     levelDone: (n) => `第${n}关完成`,
+    levelDonePy: (n) => `dì ${numberPinyin(n)} guān wánchéng`,
     gameOver: "游戏结束",
+    gameOverPy: "yóuxì jiéshù",
     score: "得分",
+    scorePy: "défēn",
     level: "关卡",
+    levelPy: "guānkǎ",
     time: "用时",
+    timePy: "yòngshí",
     correct: "答对 · 正确率",
+    correctPy: "dáduì · zhèngquèlǜ",
     lives: "生命",
+    livesPy: "shēngmìng",
+    // Pinyin for each motivational line, in the same order as the lines.
+    keepGoingPy: [
+      "Qiān lǐ zhī xíng, shǐ yú zú xià.",
+      "Jìxù jiāyóu!",
+      "Xué ér bú yàn.",
+      "Yí bù yí gè jiǎoyìn.",
+      "Nǐ yuè lái yuè bàng le!",
+      "Jiānchí jiù shì shènglì.",
+      "Měitiān jìnbù yìdiǎndiǎn.",
+      "Hǎohǎo xuéxí, tiāntiān xiàngshàng.",
+      "Bǎi chǐ gān tóu, gèng jìn yí bù.",
+      "Xué wú zhǐjìng.",
+      "Shú néng shēng qiǎo.",
+    ],
+    tryAgainPy: [
+      "Shībài shì chénggōng zhī mǔ.",
+      "Zài lái yí cì ba!",
+      "Zhǐyào gōngfu shēn, tiě chǔ mó chéng zhēn.",
+      "Bú pà màn, zhǐ pà zhàn.",
+      "Míngtiān huì gèng hǎo.",
+      "Yǒu zhì zhě shì jìng chéng.",
+      "Wēn gù ér zhī xīn.",
+      "Bié huīxīn, jìxù nǔlì!",
+      "Bīng dòng sān chǐ, fēi yí rì zhī hán.",
+      "Jīntiān yě xué dào le xīn cí.",
+      "Chī yí qiàn, zhǎng yí zhì.",
+    ],
     keepGoing: [
       "千里之行，始于足下。",
       "继续加油！",
@@ -217,6 +279,11 @@ const COPY = {
     ],
     date(d) {
       return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${"日一二三四五六"[d.getDay()]}`;
+    },
+    datePy(d) {
+      const year = [...String(d.getFullYear())].map((c) => PY_DIGITS[+c]).join(" ");
+      const weekday = ["rì", "yī", "èr", "sān", "sì", "wǔ", "liù"][d.getDay()];
+      return `${year} nián ${numberPinyin(d.getMonth() + 1)} yuè ${numberPinyin(d.getDate())} rì xīngqī${weekday}`;
     },
   },
 };
@@ -277,6 +344,7 @@ const el = {
   field: $("#field"),
   word: $("#word"),
   wordText: $("#word-text"),
+  wordPy: $("#word-py"),
   modeChip: $("#mode-chip"),
   reveal: $("#reveal"),
   revealHz: $("#reveal-hz"),
@@ -456,11 +524,26 @@ function nextWord() {
   el.word.className = "word" + (m.hzPrompt ? " hz" : "");
   el.wordText.textContent = q.prompt;
   el.wordText.lang = m.promptLang;
+  el.wordPy.textContent = m.pyPrompt ? q.entry.py : "";
+  el.wordPy.hidden = !m.pyPrompt;
   el.options.forEach((b, i) => {
     b.className = "option" + (m.hzOptions ? " hz" : "");
     b.disabled = false;
-    el.optionTexts[i].textContent = q.options[i];
-    el.optionTexts[i].lang = m.optionLang;
+    const t = el.optionTexts[i];
+    if (m.pyOptions) {
+      const hz = document.createElement("span");
+      hz.className = "opt-hz";
+      hz.lang = "zh-CN";
+      hz.textContent = q.options[i];
+      const py = document.createElement("span");
+      py.className = "opt-py";
+      py.textContent = q.optionEntries[i].py;
+      t.replaceChildren(hz, py);
+      t.removeAttribute("lang");
+    } else {
+      t.textContent = q.options[i];
+      t.lang = m.optionLang;
+    }
   });
   fitAll();
 
@@ -640,6 +723,10 @@ function fitAll() {
   const m = MODES[g.q.mode];
   const wordMax = m.hzPrompt ? (phone ? 36 : 40) : (phone ? 22 : 26);
   fitText(el.wordText, wordMax, 12, () => wordMax * 1.25 * (m.hzPrompt ? 1 : 3));
+  if (m.pyPrompt) {
+    const pyMax = phone ? 16 : 18;
+    fitText(el.wordPy, pyMax, 10, () => pyMax * 1.4);
+  }
   const optMax = m.hzOptions ? (phone ? 24 : 26) : (phone ? 17 : 18);
   el.optionTexts.forEach((t) => {
     const btn = t.parentElement;
@@ -785,27 +872,41 @@ async function drawShareCard(kind) {
   ctx.fillStyle = c.title;
   ctx.fillText(GAME_TITLE, cx, 290);
 
-  const langLine = g.lang === "zh" ? `${copy.language} · ${copy.modes[g.zhMode]}` : copy.language;
-  ctx.font = text(46, 600);
+  // Chinese cards carry a pinyin line under every line of characters, so
+  // the rows sit at slightly different heights.
+  const zh = g.lang === "zh";
+  const Y = zh
+    ? { lang: 378, head: 545, name: 705, scoreLabel: 790, stats: 1160, statGap: 200, motto: 1548, date: 1688 }
+    : { lang: 390, head: 540, name: 680, scoreLabel: 790, stats: 1170, statGap: 190, motto: 1580, date: 1730 };
+  const pinyin = (str, y, px, colour = c.accent) => {
+    fitFont(ctx, str, (p) => text(p, 500), px, maxW);
+    ctx.fillStyle = colour;
+    ctx.fillText(str, cx, y);
+  };
+
+  const langLine = zh ? `${copy.language} · ${copy.modes[g.zhMode]}` : copy.language;
+  fitFont(ctx, langLine, (px) => text(px, 600), 46, maxW);
   ctx.fillStyle = c.accent;
-  ctx.fillText(langLine, cx, 390);
+  ctx.fillText(langLine, cx, Y.lang);
+  if (zh) pinyin(`${copy.languagePy} · ${copy.modesPy[g.zhMode]}`, Y.lang + 46, 32, c.muted);
 
   // 2. Headline in the chosen language
   const headline = kind === "level" ? copy.levelDone(g.level) : copy.gameOver;
   ctx.fillStyle = c.text;
-  if (g.lang === "zh") fitFont(ctx, headline, (px) => text(px, 800), 96, maxW);
+  if (zh) fitFont(ctx, headline, (px) => text(px, 800), 96, maxW);
   else fitFont(ctx, headline, display, 56, maxW);
-  ctx.fillText(headline, cx, 540);
+  ctx.fillText(headline, cx, Y.head);
+  if (zh) pinyin(kind === "level" ? copy.levelDonePy(g.level) : copy.gameOverPy, Y.head + 58, 38);
 
   // 3. Player name
   fitFont(ctx, g.name, (px) => text(px, 700), 68, maxW);
   ctx.fillStyle = c.text;
-  ctx.fillText(g.name, cx, 680);
+  ctx.fillText(g.name, cx, Y.name);
 
   // 4. Score: the largest element
   ctx.font = text(40, 600);
   ctx.fillStyle = c.muted;
-  ctx.fillText(copy.score.toUpperCase(), cx, 790);
+  ctx.fillText(zh ? `${copy.score}  ${copy.scorePy}` : copy.score.toUpperCase(), cx, Y.scoreLabel);
   fitFont(ctx, String(g.score), display, 230, maxW);
   ctx.save();
   ctx.shadowColor = c.glow || c.score;
@@ -817,16 +918,16 @@ async function drawShareCard(kind) {
   // 5. Stats, two by two
   const accuracy = g.answered ? Math.min(100, Math.round((g.correct / g.answered) * 100)) : 0;
   const stats = [
-    [copy.level, String(g.level)],
-    [copy.time, formatTime(g.elapsed)],
-    [copy.correct, `${g.correct} · ${accuracy}%`],
-    [copy.lives, `${Math.max(0, g.lives)}/${CONFIG.lives}`],
+    [copy.level, String(g.level), copy.levelPy],
+    [copy.time, formatTime(g.elapsed), copy.timePy],
+    [copy.correct, `${g.correct} · ${accuracy}%`, copy.correctPy],
+    [copy.lives, `${Math.max(0, g.lives)}/${CONFIG.lives}`, copy.livesPy],
   ];
   const colW = (W - 200) / 2;
-  stats.forEach(([label, value], i) => {
+  stats.forEach(([label, value, labelPy], i) => {
     const x = 100 + colW * (i % 2) + colW / 2;
-    const y = 1170 + Math.floor(i / 2) * 190;
-    roundRect(ctx, x - colW / 2 + 12, y - 70, colW - 24, 160, 22);
+    const y = Y.stats + Math.floor(i / 2) * Y.statGap;
+    roundRect(ctx, x - colW / 2 + 12, y - 70, colW - 24, zh ? 180 : 160, 22);
     ctx.fillStyle = "rgba(255,255,255,0.06)";
     ctx.fill();
     ctx.lineWidth = 3;
@@ -834,23 +935,37 @@ async function drawShareCard(kind) {
     ctx.stroke();
     fitFont(ctx, value, display, 50, colW - 70);
     ctx.fillStyle = c.text;
-    ctx.fillText(value, x, y + 10);
+    ctx.fillText(value, x, y + (zh ? 2 : 10));
     fitFont(ctx, label, (px) => text(px, 600), 32, colW - 70);
     ctx.fillStyle = c.muted;
-    ctx.fillText(label, x, y + 66);
+    ctx.fillText(label, x, y + (zh ? 52 : 66));
+    if (zh) {
+      fitFont(ctx, labelPy, (px) => text(px, 500), 26, colW - 70);
+      ctx.fillStyle = c.accent;
+      ctx.fillText(labelPy, x, y + 90);
+    }
   });
 
-  // 6. Motivational line
-  const line = pick(kind === "level" ? copy.keepGoing : copy.tryAgain);
-  ctx.font = text(52, 700);
+  // 6. Motivational line (with its pinyin on Chinese cards)
+  const set = kind === "level" ? "keepGoing" : "tryAgain";
+  const idx = Math.floor(Math.random() * copy[set].length);
+  ctx.font = text(zh ? 50 : 52, 700);
   ctx.fillStyle = c.accent;
-  const lines = wrapLines(ctx, line, maxW).slice(0, 3);
-  lines.forEach((l, i) => ctx.fillText(l, cx, 1580 + i * 66 - (lines.length - 1) * 33));
+  const lines = wrapLines(ctx, copy[set][idx], maxW).slice(0, zh ? 2 : 3);
+  lines.forEach((l, i) => ctx.fillText(l, cx, Y.motto + i * 64 - (lines.length - 1) * 32));
+  if (zh) {
+    ctx.font = text(32, 500);
+    ctx.fillStyle = c.text;
+    const pyLines = wrapLines(ctx, copy[`${set}Py`][idx], maxW).slice(0, 2);
+    const top = Y.motto + (lines.length - 1) * 32 + 50;
+    pyLines.forEach((l, i) => ctx.fillText(l, cx, top + i * 40));
+  }
 
   // 7. Day and date
   ctx.font = text(38, 500);
   ctx.fillStyle = c.muted;
-  ctx.fillText(copy.date(new Date()), cx, 1730);
+  ctx.fillText(copy.date(new Date()), cx, Y.date + (zh ? 18 : 0));
+  if (zh) pinyin(copy.datePy(new Date()), Y.date + 62, 28, c.muted);
 
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }
